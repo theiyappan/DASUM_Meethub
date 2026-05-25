@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "DASum Meeting Summarizer",
+  "version": "1.0",
+  "description": "Record Google Meets and send them to the DASum AI.",
+  "permissions": ["tabCapture", "offscreen", "storage", "activeTab"],
+  "host_permissions": ["http://localhost:8080/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

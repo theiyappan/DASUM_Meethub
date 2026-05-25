@@ -1,0 +1,39 @@
+# =========================
+# 1. Python & AI Engine
+# =========================
+venv_gpu/
+venv/
+__pycache__/
+*.pyc
+.env
+dasum_super_checkpoints/
+final_dasum_super_model/
+data/
+*.bin
+*.pt
+*.safetensors
+*.h5
+
+# =========================
+# 2. React & Node.js
+# =========================
+node_modules/
+build/
+dist/
+.env.local
+
+# =========================
+# 3. Java & Spring Boot
+# =========================
+target/
+*.jar
+*.war
+.mvn/
+.idea/
+*.class
+
+# =========================
+# 4. OS & System Files
+# =========================
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+### Upload Meeting Audio to Spring Boot
+POST http://localhost:8080/api/meetings/upload
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="harvard.wav"
+Content-Type: audio/wav
+
+< ./harvard.wav
+--WebAppBoundary--
