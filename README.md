@@ -1,529 +1,128 @@
-# DASUM MeetHub
+# DASum MeetHub
 
-DASUM MeetHub is an AI-powered meeting summarization platform built using a microservices architecture. The system captures meeting audio, performs transcription and speaker diarization, extracts important discussion points, and generates structured abstractive summaries.
+DASum turns meeting audio into a speaker-labelled transcript and a short summary. Record a browser tab with the Chrome extension or upload a file to the dashboard, and the result is saved for later.
 
----
+The project accompanies the paper *DASum: An Applied Microservice Architecture for Dialogue-Act-Enhanced Meeting Summarization*, published in the Journal of Taiyuan University of Technology.
 
-# System Architecture
+## How it works
 
-```text
-Frontend (React Dashboard)
-        |
-        v
-Spring Boot Backend (API Gateway)
-        |
-        v
-Message Queue / Database
-        |
-        v
-Python AI Engine (FastAPI + ML Models)
-        |
-        v
-Structured Meeting Summary JSON
+```mermaid
+flowchart LR
+    A[Chrome extension] --> C[Spring Boot API]
+    B[React dashboard] --> C
+    C --> D[FastAPI AI engine]
+    D --> C
+    C --> E[(MySQL)]
 ```
 
----
+For each recording, the AI engine:
 
-# Tech Stack
+1. Transcribes the audio with WhisperX.
+2. Identifies who spoke when with Pyannote.
+3. Summarizes the labelled transcript with a fine-tuned BART model.
 
-## Frontend
-- React.js
-- HTML
-- CSS
-- JavaScript
+The Spring Boot service stores the transcript and summary in MySQL, and the dashboard lists them.
 
-## Backend Orchestrator
-- Java 17
-- Spring Boot
-- Hibernate / JPA
+## Components
 
-## AI Engine
-- Python 3.9+
-- FastAPI
-- Uvicorn
-- PyTorch
-- Hugging Face Transformers
+| Folder | Role | Built with |
+| --- | --- | --- |
+| `Meeting_summarizer/` | Transcription, speaker labels, summaries and model training | Python, FastAPI, PyTorch, Transformers |
+| `meeting_springboot/` | REST API and storage | Java 17, Spring Boot, JPA |
+| `meeting_dashboard/` | Uploads and meeting history | React, Vite, Tailwind CSS |
+| `meeting_extension/` | Records audio from a browser tab | Chrome Manifest V3 |
 
-## AI Models
-- WhisperX
-- Pyannote
-- BART
+`Meeting_summarizer/version 1/` holds the earlier research prototype.
 
-## Database & Messaging
-- MySQL 8+
-- Kafka / RabbitMQ
+## Requirements
 
-## Browser Extension
-- JavaScript
-- Chrome Offscreen API
-- MediaRecorder API
+- An NVIDIA GPU with CUDA. At least 6 GB of memory is recommended.
+- Python 3.10 or later, and FFmpeg
+- JDK 17 or later, and Maven
+- Node.js 18 or later
+- MySQL 8
+- A [Hugging Face token](https://huggingface.co/settings/tokens), with the Pyannote model terms accepted on your account
 
----
+The fine-tuned model isn't in this repository because of its size. Train it as described [below](#training-the-model), or place an existing copy in `Meeting_summarizer/final_dasum_super_model/`.
 
-# Core Features
+## Setup
 
-- Live browser audio capture
-- Audio file upload (.wav / .webm)
-- Speech transcription
-- Speaker diarization
-- Dialogue act classification
-- Semantic filtering
-- Abstractive summarization
-- Structured JSON output
-- Interactive dashboard UI
+Start the services in this order.
 
----
-
-# AI Processing Pipeline
-
-When audio enters the AI engine, it goes through the following sequence:
-
-1. Voice Activity Detection (VAD)
-2. WhisperX Transcription
-3. Speaker Diarization using Pyannote
-4. Timestamp and Speaker Alignment
-5. Dialogue Act Classification
-6. Semantic Filtering
-7. Abstractive Summarization using BART
-8. Structured JSON Output Generation
-
----
-
-# Project Structure
-
-```text
-DASUM_Meethub/
-│
-├── meeting_dashboard/         # React Frontend
-├── meeting_springboot/        # Spring Boot Backend
-├── meeting_summarizer/        # Python AI Engine
-├── meeting_extension/         # Chrome Extension
-│
-├── README.md
-├── requirements.txt
-├── pom.xml
-└── package.json
-```
-
----
-
-# Hardware Requirements
-
-Minimum recommended hardware:
-
-- NVIDIA GPU with minimum 6GB VRAM
-- 16GB RAM
-- 20GB SSD storage
-
-Recommended:
-- RTX 3050 or better
-
----
-
-# Software Requirements
-
-Install the following before setup:
-
-- Python 3.9+
-- Java JDK 17+
-- Node.js
-- MySQL Server 8+
-- Maven
-- Git
-
----
-
-# Important Note About Models
-
-The trained DASUM model and checkpoints are NOT stored in GitHub because of their large size (~11GB).
-
-The model must be downloaded manually.
-
----
-
-# Download Custom Model
-
-Download:
-
-```text
-final_dasum_super_model.zip
-```
-
-From:
-
-```text
-<YOUR_MODEL_DOWNLOAD_LINK>
-```
-
-Extract the folder into:
-
-```text
-DASUM_Meethub/meeting_summarizer/
-```
-
-Expected structure:
-
-```text
-meeting_summarizer/
-│
-├── final_dasum_super_model/
-├── api_engine.py
-├── requirements.txt
-└── ...
-```
-
----
-
-# Fresh Setup Guide
-
-## Step 1 — Clone Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/DASUM_Meethub.git
-
-cd DASUM_Meethub
-```
-
----
-
-# Step 2 — Setup Python AI Engine
-
-Navigate to AI engine:
-
-```bash
-cd meeting_summarizer
-```
-
-Create virtual environment:
-
-## Windows
-
-```bash
-python -m venv venv_gpu
-
-venv_gpu\Scripts\activate
-```
-
-## Linux / Mac
-
-```bash
-python3 -m venv venv_gpu
-
-source venv_gpu/bin/activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# Create .env File
-
-Inside `meeting_summarizer/`, create a `.env` file:
-
-```env
-HUGGINGFACE_TOKEN=hf_your_token_here
-```
-
-This token is required for downloading Pyannote diarization weights.
-
-Get token from:
-https://huggingface.co/settings/tokens
-
----
-
-# Step 3 — Setup MySQL Database
-
-Start MySQL server.
-
-Create database:
+### 1. Database
 
 ```sql
 CREATE DATABASE meeting_summarizer_db;
 ```
 
----
+### 2. AI engine (port 8000)
 
-# Step 4 — Setup Spring Boot Backend
-
-Navigate to backend:
-
-```bash
-cd ../meeting_springboot
+```sh
+git clone https://github.com/theiyappan/DASUM_Meethub.git
+cd DASUM_Meethub/Meeting_summarizer
+python -m venv venv
+source venv/bin/activate       # Windows: venv\Scripts\activate
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu124
+export HUGGINGFACE_TOKEN=your_token   # PowerShell: $env:HUGGINGFACE_TOKEN = "your_token"
+uvicorn api_engine:app --port 8000
 ```
 
-Update:
+The first start downloads the WhisperX and Pyannote models, so it can take several minutes.
 
-```text
-src/main/resources/application.properties
-```
+### 3. Backend (port 8080)
 
-Example configuration:
+Supply your MySQL password as an environment variable instead of saving it in `application.properties`:
 
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/meeting_summarizer_db
-
-spring.datasource.username=root
-
-spring.datasource.password=your_password
-```
-
-Install dependencies and run backend:
-
-```bash
-mvn clean install
-
+```sh
+cd meeting_springboot
+export SPRING_DATASOURCE_PASSWORD=your_password   # PowerShell: $env:SPRING_DATASOURCE_PASSWORD = "your_password"
 mvn spring-boot:run
 ```
 
-Backend runs on:
+### 4. Dashboard (port 5173)
 
-```text
-http://localhost:8080
-```
-
----
-
-# Step 5 — Setup React Frontend
-
-Navigate to frontend:
-
-```bash
-cd ../meeting_dashboard
-```
-
-Install dependencies:
-
-```bash
+```sh
+cd meeting_dashboard
 npm install
+npm run dev
 ```
 
-Run frontend:
+### 5. Chrome extension
 
-```bash
-npm start
-```
+Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select `meeting_extension/`.
 
-Frontend runs on:
+## API
 
-```text
-http://localhost:3000
-```
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/meetings/upload` | Upload audio as the form field `file` (50 MB limit) |
+| `GET` | `/api/meetings` | List saved meetings |
 
-or
-
-```text
-http://localhost:5173
-```
-
-depending on configuration.
-
----
-
-# Step 6 — Run AI Engine
-
-Navigate to:
-
-```bash
-cd ../meeting_summarizer
-```
-
-Activate virtual environment.
-
-Run FastAPI server:
-
-```bash
-uvicorn api_engine:app --reload --port 8000
-```
-
-AI Engine runs on:
-
-```text
-http://localhost:8000
-```
-
----
-
-# Step 7 — Load Chrome Extension
-
-1. Open Google Chrome
-2. Navigate to:
-
-```text
-chrome://extensions/
-```
-
-3. Enable:
-- Developer Mode
-
-4. Click:
-- Load unpacked
-
-5. Select:
-
-```text
-meeting_extension/
-```
-
----
-
-# Correct Startup Order
-
-The services must be started in this exact sequence:
-
-1. MySQL
-2. Python AI Engine
-3. Spring Boot Backend
-4. React Frontend
-5. Chrome Extension
-
----
-
-# API Communication Flow
-
-```text
-Chrome Extension / Frontend
-            |
-            v
-Spring Boot Backend
-            |
-            v
-Message Queue
-            |
-            v
-FastAPI AI Engine
-            |
-            v
-JSON Summary Response
-            |
-            v
-MySQL + Frontend Dashboard
-```
-
----
-
-# Example JSON Output
+A saved meeting looks like this:
 
 ```json
 {
-  "meeting_id": "MEET_001",
-  "summary": "Project deadlines were finalized during the meeting.",
-  "decisions": [
-    "Backend deployment scheduled for Friday"
-  ],
-  "action_items": [
-    {
-      "assigned_to": "John",
-      "task": "Deploy staging server"
-    }
-  ]
+  "id": 1,
+  "filename": "standup.webm",
+  "rawTranscript": "<SPEAKER_00> Let's move the release to Friday. ",
+  "summary": "The team agreed to move the release to Friday.",
+  "createdAt": "2026-05-25T12:30:00"
 }
 ```
 
----
+## Training the model
 
-# First Run Notes
+The summarizer starts from `facebook/bart-large-cnn` and is trained on a combined set of public data: QMSum, AMI, DialogSum, MeetingBank and ELITR.
 
-During first execution:
+1. Download the datasets and set `BASE_DIR` in `unifier.py`.
+2. Run `python unifier.py` to merge them into one format.
+3. Run `python unified_train.py` to train and save the model. The settings are tuned for a 6 GB GPU.
 
-- WhisperX models download automatically
-- Pyannote models download automatically
-- Hugging Face authentication is required
-- Initial startup may take several minutes
+## Limitations
 
----
+- Long meetings are cut off, because the summarizer reads at most 1,024 tokens.
+- The API has no authentication, so run it only on a trusted machine.
 
-# Troubleshooting
+## Team
 
-## CUDA / GPU Check
-
-Verify GPU detection:
-
-```python
-import torch
-
-print(torch.cuda.is_available())
-```
-
-Expected output:
-
-```text
-True
-```
-
----
-
-## Default Ports
-
-| Service | Port |
-|----------|------|
-| React Frontend | 3000 |
-| FastAPI AI Engine | 8000 |
-| Spring Boot Backend | 8080 |
-| MySQL | 3306 |
-
----
-
-## Pyannote Authentication Error
-
-Ensure:
-- Hugging Face token is valid
-- Pyannote terms are accepted on Hugging Face
-
----
-
-# Recommended .gitignore
-
-```gitignore
-# Python
-venv/
-__pycache__/
-*.pyc
-
-# Node
-node_modules/
-
-# Java
-target/
-
-# Models
-final_dasum_super_model/
-*.ckpt
-*.bin
-*.pt
-
-# Environment
-.env
-
-# IDE
-.idea/
-.vscode/
-```
-
----
-
-# Future Improvements
-
-- Real-time streaming summarization
-- Multi-language support
-- Dockerized deployment
-- Kubernetes orchestration
-- Redis caching
-- User authentication
-- Role-based access control
-- WebSocket live transcription
-
----
-
-# License
-
-This project is intended for academic and research purposes.
-
----
-
-# Authors
-
-DASUM MeetHub Development Team
+Balaji Sekar, Devasena C A S and Iyappan N, mentored by Dr. P. Sharon Femi.
